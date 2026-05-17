@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英字色判定 反応時間テスト</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f7fb;
+      color: #172033;
+    }
+
+    main {
+      width: min(92vw, 560px);
+      padding: 32px;
+      background: #ffffff;
+      border: 1px solid #d9e2ef;
+      border-radius: 8px;
+      box-shadow: 0 18px 48px rgba(23, 32, 51, 0.12);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .instruction {
+      margin: 0 0 24px;
+      color: #4c5870;
+      line-height: 1.7;
+    }
+
+    .target-color {
+      display: inline-block;
+      min-width: 92px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #f8fbff;
+      border: 1px solid #d9e2ef;
+      font-weight: 800;
+    }
+
+    .letter {
+      height: 160px;
+      display: grid;
+      place-items: center;
+      margin: 24px 0;
+      border: 1px solid #cdd8e8;
+      border-radius: 8px;
+      background: #fbfcff;
+      font-size: 96px;
+      font-weight: 800;
+    }
+
+    .clear-result {
+      display: grid;
+      gap: 6px;
+      color: #172033;
+      line-height: 1.1;
+    }
+
+    .clear-result span:first-child {
+      font-size: 40px;
+      font-weight: 800;
+    }
+
+    .clear-result span:last-child {
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .status {
+      min-height: 28px;
+      margin: 12px 0 20px;
+      color: #25304a;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .stat {
+      padding: 12px 8px;
+      border: 1px solid #d9e2ef;
+      border-radius: 8px;
+      background: #f8fbff;
+    }
+
+    .stat span {
+      display: block;
+      color: #63708a;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .stat strong {
+      font-size: 20px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 22px;
+      background: #1264d8;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0f55b9;
+    }
+
+    button:disabled {
+      background: #96a4ba;
+      cursor: not-allowed;
+    }
+
+    .answer-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 20px 0 8px;
+    }
+
+    .answer-button {
+      min-height: 70px;
+      padding: 10px 12px;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .answer-button[data-answer="n"] {
+      background: #13805a;
+    }
+
+    .answer-button[data-answer="n"]:hover {
+      background: #106c4c;
+    }
+
+    .answer-button:disabled {
+      background: #96a4ba;
+    }
+
+    .history {
+      margin-top: 18px;
+      padding-left: 0;
+      list-style: none;
+      text-align: left;
+      color: #4c5870;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    kbd {
+      display: inline-block;
+      min-width: 28px;
+      padding: 2px 7px;
+      border: 1px solid #b9c6d9;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #172033;
+      font-family: inherit;
+      font-weight: 700;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        align-items: stretch;
+      }
+
+      main {
+        width: 100vw;
+        min-height: 100vh;
+        padding: 24px 16px;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .letter {
+        height: 140px;
+        font-size: 84px;
+      }
+
+      .clear-result span:first-child {
+        font-size: 34px;
+      }
+
+      .clear-result span:last-child {
+        font-size: 24px;
+      }
+
+      .stats {
+        gap: 8px;
+      }
+
+      .stat strong {
+        font-size: 17px;
+      }
+
+      .answer-button {
+        min-height: 76px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>英字色判定 反応時間テスト</h1>
+
+    <p class="instruction">
+      指定色と同じ色の<strong>大文字</strong>なら <kbd>Y</kbd> または左ボタン、<br>
+      小文字、または指定色以外なら <kbd>N</kbd> または右ボタンを押してください。<br>
+      10回正解するまで続き、正解時のみ平均反応時間にカウントします。
+    </p>
+
+    <p class="instruction">
+      指定色: <span id="targetColor" class="target-color">-</span>
+    </p>
+
+    <div id="letter" class="letter">?</div>
+    <div id="status" class="status">開始ボタンを押してください</div>
+
+    <div class="answer-buttons">
+      <button id="upperButton" class="answer-button" type="button" data-answer="y" disabled>
+        指定色かつ大文字
+      </button>
+      <button id="lowerButton" class="answer-button" type="button" data-answer="n" disabled>
+        小文字、または指定色以外
+      </button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span>正解数</span>
+        <strong id="count">0 / 10</strong>
+      </div>
+      <div class="stat">
+        <span>合計時間</span>
+        <strong id="total">- ms</strong>
+      </div>
+      <div class="stat">
+        <span>正解平均</span>
+        <strong id="average">- ms</strong>
+      </div>
+    </div>
+
+    <button id="startButton" type="button">開始</button>
+    <ul id="history" class="history"></ul>
+  </main>
+
+  <script>
+    const requiredCorrect = 10;
+
+    const colors = [
+      { name: "赤", value: "#e53935" },
+      { name: "青", value: "#1e63d6" },
+      { name: "緑", value: "#13805a" },
+      { name: "黒", value: "#172033" }
+    ];
+
+    const letterElement = document.getElementById("letter");
+    const statusElement = document.getElementById("status");
+    const targetColorElement = document.getElementById("targetColor");
+    const countElement = document.getElementById("count");
+    const totalElement = document.getElementById("total");
+    const averageElement = document.getElementById("average");
+    const startButton = document.getElementById("startButton");
+    const upperButton = document.getElementById("upperButton");
+    const lowerButton = document.getElementById("lowerButton");
+    const historyElement = document.getElementById("history");
+
+    let currentLetter = "";
+    let currentColorName = "";
+    let currentTargetColorName = "";
+    let startTime = 0;
+    let correctCount = 0;
+    let attemptCount = 0;
+    let totalAnswerTime = 0;
+    let totalCorrectTime = 0;
+    let waitingForAnswer = false;
+
+    function pickRandomColor() {
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function pickRandomLetter(isUpper) {
+      const baseCode = isUpper ? 65 : 97;
+      return String.fromCharCode(baseCode + Math.floor(Math.random() * 26));
+    }
+
+    function pickDifferentColor(targetColor) {
+      const otherColors = colors.filter((color) => color.name !== targetColor.name);
+      return otherColors[Math.floor(Math.random() * otherColors.length)];
+    }
+
+    function makeRandomItem() {
+      const targetColor = pickRandomColor();
+      const shouldBeYes = Math.random() < 0.5;
+
+      if (shouldBeYes) {
+        const letter = pickRandomLetter(true);
+
+        return {
+          letter,
+          colorName: targetColor.name,
+          colorValue: targetColor.value,
+          targetColorName: targetColor.name,
+          targetColorValue: targetColor.value,
+          answer: "y"
+        };
+      }
+
+      const nPatterns = [
+        "target-lower",
+        "other-upper",
+        "other-lower"
+      ];
+
+      const pattern = nPatterns[Math.floor(Math.random() * nPatterns.length)];
+      const isUpper = pattern === "other-upper";
+      const letterColor = pattern === "target-lower"
+        ? targetColor
+        : pickDifferentColor(targetColor);
+      const letter = pickRandomLetter(isUpper);
+
+      return {
+        letter,
+        colorName: letterColor.name,
+        colorValue: letterColor.value,
+        targetColorName: targetColor.name,
+        targetColorValue: targetColor.value,
+        answer: "n"
+      };
+    }
+
+    function updateAnswerButtons(targetColorName) {
+      upperButton.textContent = `${targetColorName}色かつ大文字`;
+      lowerButton.textContent = `小文字、または${targetColorName}色以外`;
+    }
+
+    function showNextLetter() {
+      const item = makeRandomItem();
+
+      currentLetter = item.letter;
+      currentColorName = item.colorName;
+      currentTargetColorName = item.targetColorName;
+
+      targetColorElement.textContent = `${item.targetColorName}色`;
+      targetColorElement.style.color = item.targetColorValue;
+
+      letterElement.textContent = currentLetter;
+      letterElement.style.color = item.colorValue;
+      letterElement.dataset.answer = item.answer;
+
+      updateAnswerButtons(item.targetColorName);
+
+      statusElement.textContent = "入力待ちです";
+
+      startTime = performance.now();
+      waitingForAnswer = true;
+      upperButton.disabled = false;
+      lowerButton.disabled = false;
+    }
+
+    function updateStats() {
+      countElement.textContent = `${correctCount} / ${requiredCorrect}`;
+      totalElement.textContent = `${totalAnswerTime.toFixed(0)} ms`;
+
+      if (correctCount === 0) {
+        averageElement.textContent = "- ms";
+      } else {
+        const average = totalCorrectTime / correctCount;
+        averageElement.textContent = `${average.toFixed(2)} ms`;
+      }
+    }
+
+    function finishTest() {
+      const average = totalCorrectTime / requiredCorrect;
+      const score = Math.round(15000000 / totalAnswerTime);
+
+      waitingForAnswer = false;
+      letterElement.innerHTML = `<div class="clear-result"><span>クリア</span><span>スコア ${score}</span></div>`;
+      letterElement.style.color = "#172033";
+
+      targetColorElement.textContent = "-";
+      targetColorElement.style.color = "#172033";
+
+      statusElement.textContent =
+        `10回正解しました。正解時の平均反応時間は ${average.toFixed(2)} ms、合計解答時間は ${totalAnswerTime.toFixed(0)} ms です。`;
+
+      startButton.disabled = false;
+      upperButton.disabled = true;
+      lowerButton.disabled = true;
+      startButton.textContent = "もう一度";
+    }
+
+    function resetTest() {
+      correctCount = 0;
+      attemptCount = 0;
+      totalAnswerTime = 0;
+      totalCorrectTime = 0;
+      waitingForAnswer = false;
+
+      historyElement.innerHTML = "";
+      countElement.textContent = `0 / ${requiredCorrect}`;
+      totalElement.textContent = "- ms";
+      averageElement.textContent = "- ms";
+      targetColorElement.textContent = "-";
+      targetColorElement.style.color = "#172033";
+      letterElement.innerHTML = "?";
+      letterElement.style.color = "#172033";
+
+      startButton.disabled = true;
+      upperButton.disabled = true;
+      lowerButton.disabled = true;
+
+      showNextLetter();
+    }
+
+    startButton.addEventListener("click", resetTest);
+
+    function answer(key) {
+      if (!waitingForAnswer) {
+        return;
+      }
+
+      if (key !== "y" && key !== "n") {
+        return;
+      }
+
+      const elapsed = performance.now() - startTime;
+      const expected = letterElement.dataset.answer;
+      const correct = key === expected;
+
+      attemptCount += 1;
+      totalAnswerTime += elapsed;
+
+      waitingForAnswer = false;
+      upperButton.disabled = true;
+      lowerButton.disabled = true;
+
+      if (correct) {
+        correctCount += 1;
+        totalCorrectTime += elapsed;
+      }
+
+      updateStats();
+
+      const result = document.createElement("li");
+      result.textContent =
+        `${attemptCount}問目: 指定${currentTargetColorName}色 / ${currentLetter} / ${currentColorName} / 入力 ${key.toUpperCase()} / ${elapsed.toFixed(0)} ms / ${correct ? "正解" : "不正解"}`;
+      historyElement.prepend(result);
+
+      if (correctCount >= requiredCorrect) {
+        finishTest();
+        return;
+      }
+
+      statusElement.textContent = correct
+        ? `正解です。あと ${requiredCorrect - correctCount} 回正解で終了です。`
+        : `不正解です。正解数は変わりません。あと ${requiredCorrect - correctCount} 回正解で終了です。`;
+
+      setTimeout(showNextLetter, 700);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      answer(event.key.toLowerCase());
+    });
+
+    upperButton.addEventListener("click", () => {
+      answer("y");
+    });
+
+    lowerButton.addEventListener("click", () => {
+      answer("n");
+    });
+  </script>
+</body>
+</html>
